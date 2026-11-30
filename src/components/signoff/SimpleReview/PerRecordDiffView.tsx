@@ -1,6 +1,7 @@
 import DiffView from "@src/components/DiffView";
 import AttachmentDiff from "@src/components/signoff/SimpleReview/AttachmentDiff";
 import {
+  useAttachmentDiffSideBySide,
   useShowDiffAllLines,
   useShowDiffExtraFields,
   useUnifiedDiff,
@@ -33,6 +34,8 @@ export default function PerRecordDiffView({
   const [showExtraFields, setShowExtraFields] = useShowDiffExtraFields();
   const [showAllLines, setShowAllLines] = useShowDiffAllLines();
   const [unifiedDiff, setUnifiedDiff] = useUnifiedDiff(false);
+  const [attachmentSideBySide, setAttachmentSideBySide] =
+    useAttachmentDiffSideBySide();
   const { data: serverInfo } = useServerInfo();
 
   const changes = findChangeTypes(
@@ -77,6 +80,7 @@ export default function PerRecordDiffView({
         source={source}
         target={target}
         allLines={showAllLines}
+        attachmentSideBySide={attachmentSideBySide}
         displayFields={displayFields}
         capabilities={serverInfo?.capabilities}
       />
@@ -108,6 +112,19 @@ export default function PerRecordDiffView({
         />
         <label className="form-check-label" htmlFor="showAllLines">
           Show all lines
+        </label>
+      </div>
+
+      <div className="form-check form-check-inline mb-3">
+        <input
+          className="form-check-input"
+          type="checkbox"
+          checked={attachmentSideBySide}
+          onChange={e => setAttachmentSideBySide(e.currentTarget.checked)}
+          id="attachmentSideBySide"
+        />
+        <label className="form-check-label" htmlFor="attachmentSideBySide">
+          Attachment diffs side by side
         </label>
       </div>
 
@@ -153,6 +170,7 @@ function Diff({
   source,
   target,
   allLines = false,
+  attachmentSideBySide = false,
   displayFields,
   capabilities,
 }: {
@@ -161,6 +179,7 @@ function Diff({
   source?: RecordData;
   target?: RecordData;
   allLines?: boolean;
+  attachmentSideBySide?: boolean;
   displayFields?: string[];
   capabilities?: Capabilities;
 }) {
@@ -189,6 +208,7 @@ function Diff({
               target={target}
               capabilities={capabilities}
               allLines={allLines}
+              defaultSideBySide={attachmentSideBySide}
             />
           </div>
         )}

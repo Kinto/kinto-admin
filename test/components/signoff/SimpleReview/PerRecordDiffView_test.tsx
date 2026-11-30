@@ -80,6 +80,7 @@ describe("PerRecordDiffView attachment diff", () => {
   }
 
   beforeEach(() => {
+    localStorage.clear();
     mockCapabilities({ csp_connect_src: ["https://cdn.example.com"] });
   });
 
@@ -183,7 +184,9 @@ describe("PerRecordDiffView attachment diff", () => {
       expect(attachmentLines("insertion")).toEqual(["changed"]);
     });
 
-    it("is shown side by side per record", async () => {
+    // Opens two records' attachment diffs and waits until "line 18" shows up
+    // `lines` times: once per unified diff, twice per side-by-side one.
+    async function openBoth(lines = 2) {
       const otherOld = { ...oldRecord, id: "other" };
       const otherNew = { ...newRecord, id: "other" };
       renderSimpleReview({
@@ -194,13 +197,41 @@ describe("PerRecordDiffView attachment diff", () => {
         fireEvent.click(button);
       }
       await waitFor(() =>
-        expect(screen.getAllByText("line 18")).toHaveLength(2)
+        expect(screen.getAllByText("line 18")).toHaveLength(lines)
       );
+    }
+
+    it("is shown side by side per record", async () => {
+      await openBoth();
 
       fireEvent.click(screen.getAllByLabelText("Side by side")[0]);
 
       expect(screen.getAllByText("line 18")).toHaveLength(3);
       expect(screen.getAllByLabelText("Side by side")[1]).not.toBeChecked();
+    });
+
+    it("opens side by side when that's the default", async () => {
+      localStorage.setItem("attachmentDiffSideBySide", "true");
+      await openBoth(4);
+
+      for (const checkbox of screen.getAllByLabelText("Side by side")) {
+        expect(checkbox).toBeChecked();
+      }
+    });
+
+    it("resets every record when the default changes", async () => {
+      await openBoth();
+      fireEvent.click(screen.getAllByLabelText("Side by side")[0]);
+
+      fireEvent.click(screen.getByLabelText("Attachment diffs side by side"));
+      expect(screen.getAllByText("line 18")).toHaveLength(4);
+
+      fireEvent.click(screen.getByLabelText("Attachment diffs side by side"));
+      expect(screen.getAllByText("line 18")).toHaveLength(2);
+      for (const checkbox of screen.getAllByLabelText("Side by side")) {
+        expect(checkbox).not.toBeChecked();
+      }
+      expect(fetch).toHaveBeenCalledTimes(4);
     });
   });
 

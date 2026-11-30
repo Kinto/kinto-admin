@@ -40,11 +40,13 @@ export default function AttachmentDiff({
   target,
   capabilities,
   allLines,
+  defaultSideBySide,
 }: {
   source: RecordData;
   target: RecordData;
   capabilities: Capabilities;
   allLines: boolean;
+  defaultSideBySide: boolean;
 }) {
   const oldUrl = buildAttachmentUrl(source, capabilities);
   const newUrl = buildAttachmentUrl(target, capabilities);
@@ -102,7 +104,13 @@ export default function AttachmentDiff({
     >
       <summary>Compare attachment contents</summary>
       <div className="mt-2">
-        <ComparisonResult state={state} links={links} allLines={allLines} />
+        <ComparisonResult
+          key={defaultSideBySide ? "side-by-side" : "unified"}
+          state={state}
+          links={links}
+          allLines={allLines}
+          defaultSideBySide={defaultSideBySide}
+        />
       </div>
     </details>
   );
@@ -114,12 +122,14 @@ function ComparisonResult({
   state,
   links,
   allLines,
+  defaultSideBySide,
 }: {
   state: ComparisonState;
   links: ReactNode;
   allLines: boolean;
+  defaultSideBySide: boolean;
 }) {
-  const [sideBySide, setSideBySide] = useState(false);
+  const [sideBySide, setSideBySide] = useState(defaultSideBySide);
   const sideBySideId = useId();
 
   switch (state.status) {
