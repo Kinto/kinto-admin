@@ -6,13 +6,20 @@ import { filesize } from "filesize";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
-// Chosen by extension because attachment mimetypes are unreliable.
+// Chosen by extension because attachment mimetypes are unreliable
+// (https://github.com/Kinto/kinto-admin/issues/3367).
 const TEXT_ATTACHMENT_EXTENSIONS = [
   ".txt",
+  ".md",
+  ".csv",
   ".pem",
   ".ftl",
   ".json",
   ".geojson",
+  ".xml",
+  ".svg",
+  ".yaml",
+  ".yml",
 ];
 const MAX_ATTACHMENT_SIZE = 5_000_000;
 
