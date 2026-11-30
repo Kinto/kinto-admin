@@ -1,11 +1,11 @@
 import { fetchAttachmentTexts } from "@src/components/signoff/SimpleReview/AttachmentDiff";
 
-function stubFetch(files: Record<string, string>) {
+function stubFetch(files: Record<string, string>, contentType = "text/plain") {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) =>
       url in files
-        ? new Response(files[url])
+        ? new Response(files[url], { headers: { "Content-Type": contentType } })
         : new Response("Not found", { status: 404 })
     )
   );
@@ -20,19 +20,30 @@ describe("fetchAttachmentTexts", () => {
     });
   });
 
-  it("pretty-prints when both versions are JSON", async () => {
+  it.each(["application/json", "application/geo+json"])(
+    "pretty-prints JSON served as %s",
+    async contentType => {
+      stubFetch({ "/old": '{"a":1}', "/new": '{"a":2}' }, contentType);
+      expect(await fetchAttachmentTexts("/old", "/new")).toStrictEqual({
+        oldText: '{\n  "a": 1\n}',
+        newText: '{\n  "a": 2\n}',
+      });
+    }
+  );
+
+  it("leaves JSON as-is when it isn't served as JSON", async () => {
     stubFetch({ "/old": '{"a":1}', "/new": '{"a":2}' });
     expect(await fetchAttachmentTexts("/old", "/new")).toStrictEqual({
-      oldText: '{\n  "a": 1\n}',
-      newText: '{\n  "a": 2\n}',
+      oldText: '{"a":1}',
+      newText: '{"a":2}',
     });
   });
 
-  it("leaves both versions as-is when only one is JSON", async () => {
-    stubFetch({ "/old": '{"a":1}', "/new": "not json" });
+  it("leaves invalid JSON as-is", async () => {
+    stubFetch({ "/old": '{"a":1}', "/new": "{oops" }, "application/json");
     expect(await fetchAttachmentTexts("/old", "/new")).toStrictEqual({
-      oldText: '{"a":1}',
-      newText: "not json",
+      oldText: '{\n  "a": 1\n}',
+      newText: "{oops",
     });
   });
 

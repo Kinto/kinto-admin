@@ -184,26 +184,43 @@ export async function fetchAttachmentTexts(
   oldUrl: string,
   newUrl: string
 ): Promise<{ oldText: string; newText: string }> {
-  const [oldText, newText] = await Promise.all([
+  const [oldFile, newFile] = await Promise.all([
     fetchText(oldUrl),
     fetchText(newUrl),
   ]);
-  // Most JSON attachments are minified onto one line, which makes a line diff
-  // useless. Anything that isn't JSON on both sides is diffed as-is.
-  try {
-    return {
-      oldText: JSON.stringify(JSON.parse(oldText), null, 2),
-      newText: JSON.stringify(JSON.parse(newText), null, 2),
-    };
-  } catch {
-    return { oldText, newText };
-  }
+  return { oldText: formatForDiff(oldFile), newText: formatForDiff(newFile) };
 }
 
-async function fetchText(url: string): Promise<string> {
+async function fetchText(
+  url: string
+): Promise<{ text: string; contentType: string }> {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} for ${url}`);
   }
-  return response.text();
+  return {
+    text: await response.text(),
+    contentType: response.headers.get("Content-Type") ?? "",
+  };
+}
+
+// Most JSON attachments are minified onto one line, which makes a line diff
+// useless. The served Content-Type is reliable here even when the record's
+// mimetype isn't, since it comes from the file extension.
+function formatForDiff({
+  text,
+  contentType,
+}: {
+  text: string;
+  contentType: string;
+}): string {
+  if (!contentType.includes("json")) {
+    return text;
+  }
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    // Diff invalid JSON as-is.
+    return text;
+  }
 }
