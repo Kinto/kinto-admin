@@ -25,6 +25,11 @@ export function useShowDiffAllLines(): [boolean, (boolean) => void] {
   return [val, setVal] as [boolean, (boolean) => void];
 }
 
+export function useAttachmentDiffSideBySide(): [boolean, (boolean) => void] {
+  const [val, setVal] = useLocalStorage("attachmentDiffSideBySide", false);
+  return [val, setVal] as [boolean, (boolean) => void];
+}
+
 export function useShowNonHumans(
   byDefault: boolean
 ): [boolean, (boolean) => void] {

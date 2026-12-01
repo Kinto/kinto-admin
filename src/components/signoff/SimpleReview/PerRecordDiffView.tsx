@@ -1,11 +1,14 @@
 import DiffView from "@src/components/DiffView";
+import AttachmentDiff from "@src/components/signoff/SimpleReview/AttachmentDiff";
 import {
+  useAttachmentDiffSideBySide,
   useShowDiffAllLines,
   useShowDiffExtraFields,
   useUnifiedDiff,
 } from "@src/hooks/preferences";
-import type { RecordData } from "@src/types";
-import { omit, renderDisplayField } from "@src/utils";
+import { useServerInfo } from "@src/hooks/session";
+import type { Capabilities, RecordData } from "@src/types";
+import { canFetchAttachments, omit, renderDisplayField } from "@src/utils";
 import { diffJson as diff, diffArrays } from "diff";
 
 export enum ChangeType {
@@ -31,6 +34,9 @@ export default function PerRecordDiffView({
   const [showExtraFields, setShowExtraFields] = useShowDiffExtraFields();
   const [showAllLines, setShowAllLines] = useShowDiffAllLines();
   const [unifiedDiff, setUnifiedDiff] = useUnifiedDiff(false);
+  const [attachmentSideBySide, setAttachmentSideBySide] =
+    useAttachmentDiffSideBySide();
+  const { data: serverInfo } = useServerInfo();
 
   const changes = findChangeTypes(
     oldRecords,
@@ -74,7 +80,9 @@ export default function PerRecordDiffView({
         source={source}
         target={target}
         allLines={showAllLines}
+        attachmentSideBySide={attachmentSideBySide}
         displayFields={displayFields}
+        capabilities={serverInfo?.capabilities}
       />
     ));
   }
@@ -104,6 +112,19 @@ export default function PerRecordDiffView({
         />
         <label className="form-check-label" htmlFor="showAllLines">
           Show all lines
+        </label>
+      </div>
+
+      <div className="form-check form-check-inline mb-3">
+        <input
+          className="form-check-input"
+          type="checkbox"
+          checked={attachmentSideBySide}
+          onChange={e => setAttachmentSideBySide(e.currentTarget.checked)}
+          id="attachmentSideBySide"
+        />
+        <label className="form-check-label" htmlFor="attachmentSideBySide">
+          Attachment diffs side by side
         </label>
       </div>
 
@@ -149,15 +170,24 @@ function Diff({
   source,
   target,
   allLines = false,
+  attachmentSideBySide = false,
   displayFields,
+  capabilities,
 }: {
   id: string;
   changeType: ChangeType;
   source?: RecordData;
   target?: RecordData;
   allLines?: boolean;
+  attachmentSideBySide?: boolean;
   displayFields?: string[];
+  capabilities?: Capabilities;
 }) {
+  const attachmentChanged =
+    source?.attachment &&
+    target?.attachment &&
+    source.attachment.hash !== target.attachment.hash;
+
   return (
     <div className="record-diff card mb-4" data-testid="record-diff">
       <div className="card-header">
@@ -167,6 +197,21 @@ function Diff({
       <div className="card-body p-0">
         <DiffView source={source} target={target} allLines={allLines} />
       </div>
+      {attachmentChanged &&
+        capabilities &&
+        canFetchAttachments(capabilities) && (
+          <div className="card-footer">
+            <AttachmentDiff
+              // Start over when the review reloads with different attachments.
+              key={`${source.attachment.hash}:${target.attachment.hash}`}
+              source={source}
+              target={target}
+              capabilities={capabilities}
+              allLines={allLines}
+              defaultSideBySide={attachmentSideBySide}
+            />
+          </div>
+        )}
     </div>
   );
 }
