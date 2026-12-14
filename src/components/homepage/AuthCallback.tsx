@@ -1,3 +1,4 @@
+import { resetClient, setupClient } from "@src/client";
 import Spinner from "@src/components/Spinner";
 import { notifyError } from "@src/hooks/notifications";
 import { setAuth } from "@src/hooks/session";
@@ -72,12 +73,20 @@ export default function AuthCallback() {
           expiresAt,
         };
 
+        // Verify the token before opening the session because the server silently
+        // treats invalid credentials as anonymous.
+        const serverInfo = await setupClient(authData).fetchServerInfo();
+        if (!serverInfo.user) {
+          throw new Error(`Could not authenticate with ${provider}.`);
+        }
+
         setAuth(authData);
 
         // Navigate to hash of redirectURL if present, else home
         const redirectURL = redirectURLRaw?.split("#")[1] ?? "/";
         navigate(redirectURL, { replace: true });
       } catch (error) {
+        resetClient();
         notifyError("Couldn't proceed with authentication.", error);
         navigate("/", { replace: true });
       }
