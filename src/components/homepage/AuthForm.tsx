@@ -276,7 +276,7 @@ export default function AuthForm() {
     setServerInfoState({ status: "loading" });
   };
 
-  const serverInfoCallback = async auth => {
+  const serverInfoCallback = async (auth, { clearErrors = true } = {}) => {
     try {
       setServerInfoState({ status: "loading" });
 
@@ -297,7 +297,9 @@ export default function AuthForm() {
       const projectName = rawProjectName == "kinto" ? "Kinto" : rawProjectName;
       document.title = projectName + " Administration";
 
-      clearNotifications();
+      if (clearErrors) {
+        clearNotifications();
+      }
     } catch (ex) {
       setServerInfoState({ status: "error", error: ex });
       notifyError("Unable to retrieve server information", ex);
@@ -308,10 +310,15 @@ export default function AuthForm() {
   useEffect(() => {
     // load last used server by default
     if (SINGLE_SERVER || serverHistory?.length > 0) {
-      serverInfoCallback({
-        authType: ANONYMOUS_AUTH,
-        server: SINGLE_SERVER ?? serverHistory[0].server,
-      });
+      // Keep existing notifications on initial load
+      // (eg. a login error before redirecting here)
+      serverInfoCallback(
+        {
+          authType: ANONYMOUS_AUTH,
+          server: SINGLE_SERVER ?? serverHistory[0].server,
+        },
+        { clearErrors: false }
+      );
     }
   }, []);
 
